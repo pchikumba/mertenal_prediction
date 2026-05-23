@@ -17,14 +17,18 @@ class _AddMotherScreenState extends State<AddMotherScreen> {
   final lastNameController = TextEditingController();
   final dobController = TextEditingController();
 
-  final pregnanciesController = TextEditingController();
-  final liveBirthsController = TextEditingController();
+  final gravidityController = TextEditingController();
+  final parityController = TextEditingController();
   final miscarriagesController = TextEditingController();
 
   DateTime? selectedDob;
 
-  bool previousCSection = false;
   bool previousPregnancyComplications = false;
+  bool previousPreeclampsia = false;
+  bool previousGestationalDiabetes = false;
+  bool previousStillbirth = false;
+  bool previousPretermBirth = false;
+  bool previousCSection = false;
 
   Future<void> pickDate() async {
     final date = await showDatePicker(
@@ -43,11 +47,26 @@ class _AddMotherScreenState extends State<AddMotherScreen> {
   }
 
   Future<void> saveMother() async {
-    if (firstNameController.text.isEmpty ||
-        lastNameController.text.isEmpty ||
+    if (firstNameController.text.trim().isEmpty ||
+        lastNameController.text.trim().isEmpty ||
         selectedDob == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill first name, last name and DOB')),
+        const SnackBar(
+          content: Text('Please fill first name, last name and DOB'),
+        ),
+      );
+      return;
+    }
+
+    final gravidity = int.tryParse(gravidityController.text.trim()) ?? 0;
+    final parity = int.tryParse(parityController.text.trim()) ?? 0;
+    final miscarriages = int.tryParse(miscarriagesController.text.trim()) ?? 0;
+
+    if (parity > gravidity) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Live births cannot be greater than total pregnancies'),
+        ),
       );
       return;
     }
@@ -57,11 +76,15 @@ class _AddMotherScreenState extends State<AddMotherScreen> {
       firstName: firstNameController.text.trim(),
       lastName: lastNameController.text.trim(),
       dob: selectedDob!,
-      numberOfPregnancies: int.tryParse(pregnanciesController.text) ?? 0,
-      numberOfLiveBirths: int.tryParse(liveBirthsController.text) ?? 0,
-      numberOfMiscarriages: int.tryParse(miscarriagesController.text) ?? 0,
-      previousCSection: previousCSection,
+      gravidity: gravidity,
+      parity: parity,
+      numberOfMiscarriages: miscarriages,
       previousPregnancyComplications: previousPregnancyComplications,
+      previousPreeclampsia: previousPreeclampsia,
+      previousGestationalDiabetes: previousGestationalDiabetes,
+      previousStillbirth: previousStillbirth,
+      previousPretermBirth: previousPretermBirth,
+      previousCSection: previousCSection,
     );
 
     await LocalStorageService.saveMother(mother);
@@ -87,13 +110,29 @@ class _AddMotherScreenState extends State<AddMotherScreen> {
     );
   }
 
+  Widget sectionTitle(String title) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     firstNameController.dispose();
     lastNameController.dispose();
     dobController.dispose();
-    pregnanciesController.dispose();
-    liveBirthsController.dispose();
+    gravidityController.dispose();
+    parityController.dispose();
     miscarriagesController.dispose();
     super.dispose();
   }
@@ -108,6 +147,8 @@ class _AddMotherScreenState extends State<AddMotherScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            sectionTitle('Mother Details'),
+
             TextField(
               controller: firstNameController,
               decoration: const InputDecoration(
@@ -141,11 +182,13 @@ class _AddMotherScreenState extends State<AddMotherScreen> {
 
             const SizedBox(height: 20),
 
-            numberField('Number of Pregnancies', pregnanciesController),
+            sectionTitle('Pregnancy History'),
+
+            numberField('Gravidity / Number of Pregnancies', gravidityController),
 
             const SizedBox(height: 12),
 
-            numberField('Number of Live Births', liveBirthsController),
+            numberField('Parity / Number of Live Births', parityController),
 
             const SizedBox(height: 12),
 
@@ -154,21 +197,61 @@ class _AddMotherScreenState extends State<AddMotherScreen> {
             const SizedBox(height: 12),
 
             SwitchListTile(
-              title: const Text('Previous C-Section?'),
-              value: previousCSection,
-              onChanged: (value) {
-                setState(() {
-                  previousCSection = value;
-                });
-              },
-            ),
-
-            SwitchListTile(
               title: const Text('Previous Pregnancy Complications?'),
               value: previousPregnancyComplications,
               onChanged: (value) {
                 setState(() {
                   previousPregnancyComplications = value;
+                });
+              },
+            ),
+
+            SwitchListTile(
+              title: const Text('Previous Pre-eclampsia?'),
+              value: previousPreeclampsia,
+              onChanged: (value) {
+                setState(() {
+                  previousPreeclampsia = value;
+                });
+              },
+            ),
+
+            SwitchListTile(
+              title: const Text('Previous Gestational Diabetes?'),
+              value: previousGestationalDiabetes,
+              onChanged: (value) {
+                setState(() {
+                  previousGestationalDiabetes = value;
+                });
+              },
+            ),
+
+            SwitchListTile(
+              title: const Text('Previous Stillbirth?'),
+              value: previousStillbirth,
+              onChanged: (value) {
+                setState(() {
+                  previousStillbirth = value;
+                });
+              },
+            ),
+
+            SwitchListTile(
+              title: const Text('Previous Preterm Birth?'),
+              value: previousPretermBirth,
+              onChanged: (value) {
+                setState(() {
+                  previousPretermBirth = value;
+                });
+              },
+            ),
+
+            SwitchListTile(
+              title: const Text('Previous C-Section?'),
+              value: previousCSection,
+              onChanged: (value) {
+                setState(() {
+                  previousCSection = value;
                 });
               },
             ),

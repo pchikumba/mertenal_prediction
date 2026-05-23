@@ -1,0 +1,27 @@
+{
+    "model_name": "Maternal Health Risk Prediction Model",
+    "model_type": "Deep Neural Network (DNN)",
+    "created_date": "2026-05-18 20:46:57",
+    "model_architecture": {
+        "input_features": 38,
+        "layers": 9,
+        "total_parameters": 5603,
+        "output_classes": 3
+    },
+    "performance_metrics": {
+        "tflite_size_kb": 22.65,
+        "keras_size_kb": 105.79,
+        "estimated_ops": "~11,000 arithmetic ops (5,500 MACs)"
+    },
+    "files": {
+        "tflite_model": "maternal_health_model.tflite",
+        "keras_model": "maternal_health_model.keras",
+        "metadata": "model_info.json"
+    },
+    "usage": {
+        "mobile_deployment": "Use .tflite file for mobile apps",
+        "server_deployment": "Use .keras file for server/cloud deployment",
+        "input_format": "Normalized numerical features",
+        "output_format": "Risk probability (0-1) or risk class"
+    }
+}

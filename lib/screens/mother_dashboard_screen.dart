@@ -45,15 +45,28 @@ class _MotherDashboardScreenState extends State<MotherDashboardScreen> {
   }
 
   Color riskColor(String risk) {
-    if (risk == 'High Risk') return Colors.red;
-    if (risk == 'Medium Risk') return Colors.orange;
-    return Colors.green;
+    final normalizedRisk = risk.toUpperCase().replaceAll(' ', '_');
+
+    if (normalizedRisk == 'HIGH_RISK') return Colors.red;
+    if (normalizedRisk == 'MEDIUM_RISK') return Colors.orange;
+    if (normalizedRisk == 'LOW_RISK') return Colors.green;
+
+    return Colors.grey;
   }
 
   Color riskBackground(String risk) {
-    if (risk == 'High Risk') return Colors.red.shade50;
-    if (risk == 'Medium Risk') return Colors.orange.shade50;
-    return Colors.green.shade50;
+    final normalizedRisk = risk.toUpperCase().replaceAll(' ', '_');
+
+    if (normalizedRisk == 'HIGH_RISK') return Colors.red.shade50;
+    if (normalizedRisk == 'MEDIUM_RISK') return Colors.orange.shade50;
+    if (normalizedRisk == 'LOW_RISK') return Colors.green.shade50;
+
+    return Colors.grey.shade100;
+  }
+
+  String formatRiskLevel(String risk) {
+    if (risk.trim().isEmpty) return 'UNKNOWN';
+    return risk.replaceAll('_', ' ');
   }
 
   @override
@@ -99,7 +112,7 @@ class _MotherDashboardScreenState extends State<MotherDashboardScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'DOB: $dob | Age: ${widget.mother.age} years',
+                      'DOB: $dob | Age: ${widget.mother.maternalAge} years',
                       style: const TextStyle(color: Colors.white),
                     ),
                   ],
@@ -113,12 +126,26 @@ class _MotherDashboardScreenState extends State<MotherDashboardScreen> {
               children: [
                 Expanded(
                   child: infoCard(
-                    title: 'Pregnancies',
-                    value: '${widget.mother.numberOfPregnancies}',
+                    title: 'Gravidity',
+                    value: '${widget.mother.gravidity}',
                     icon: Icons.family_restroom,
                   ),
                 ),
                 const SizedBox(width: 12),
+                Expanded(
+                  child: infoCard(
+                    title: 'Parity',
+                    value: '${widget.mother.parity}',
+                    icon: Icons.child_care,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            Row(
+              children: [
                 Expanded(
                   child: infoCard(
                     title: 'Miscarriages',
@@ -126,8 +153,20 @@ class _MotherDashboardScreenState extends State<MotherDashboardScreen> {
                     icon: Icons.medical_information,
                   ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: infoCard(
+                    title: 'C-Section History',
+                    value: widget.mother.previousCSection ? 'Yes' : 'No',
+                    icon: Icons.local_hospital,
+                  ),
+                ),
               ],
             ),
+
+            const SizedBox(height: 16),
+
+            pregnancyHistoryCard(),
 
             const SizedBox(height: 16),
 
@@ -180,30 +219,7 @@ class _MotherDashboardScreenState extends State<MotherDashboardScreen> {
             const SizedBox(height: 12),
 
             visits.isEmpty
-                ? Card(
-              child: Padding(
-                padding: const EdgeInsets.all(22),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.home_filled,
-                      size: 55,
-                      color: Colors.grey.shade400,
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'No home visits recorded yet.',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Tap Add Home Visit to record the first screening.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            )
+                ? emptyVisitsCard()
                 : ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -244,11 +260,13 @@ class _MotherDashboardScreenState extends State<MotherDashboardScreen> {
                       subtitle: Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          'BP: ${visit.systolicBp}/${visit.diastolicBp}\n'
-                              'Temperature: ${visit.temperature}°C\n'
-                              'Blood Sugar: ${visit.bloodSugar}\n'
+                          'BP: ${visit.systolicBp}/${visit.diastolicBp} mmHg\n'
+                              'Temperature: ${visit.temperatureC}°C\n'
+                              'Blood Sugar: ${visit.bloodSugarMmolL} mmol/L\n'
+                              //'Hemoglobin: ${visit.hemoglobinGdl} g/dL\n'
                               'Gestational Age: ${visit.gestationalAgeWeeks} weeks\n'
-                              'Risk Level: ${visit.riskLevel}',
+                              'Confidence: ${(visit.confidence * 100).toStringAsFixed(2)}%\n'
+                              'Risk Level: ${formatRiskLevel(visit.riskLevel)}',
                         ),
                       ),
                       trailing: Container(
@@ -261,7 +279,7 @@ class _MotherDashboardScreenState extends State<MotherDashboardScreen> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          visit.riskLevel,
+                          formatRiskLevel(visit.riskLevel),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11,
@@ -273,6 +291,80 @@ class _MotherDashboardScreenState extends State<MotherDashboardScreen> {
                   ),
                 );
               },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget pregnancyHistoryCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Pregnancy History',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            historyRow(
+              'Previous pregnancy complications',
+              widget.mother.previousPregnancyComplications,
+            ),
+            historyRow('Previous preeclampsia', widget.mother.previousPreeclampsia),
+            historyRow(
+              'Previous gestational diabetes',
+              widget.mother.previousGestationalDiabetes,
+            ),
+            historyRow('Previous stillbirth', widget.mother.previousStillbirth),
+            historyRow('Previous preterm birth', widget.mother.previousPretermBirth),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget historyRow(String label, bool value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(
+            value ? Icons.check_circle : Icons.cancel,
+            color: value ? Colors.red : Colors.grey,
+            size: 18,
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label)),
+          Text(value ? 'Yes' : 'No'),
+        ],
+      ),
+    );
+  }
+
+  Widget emptyVisitsCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          children: [
+            Icon(
+              Icons.home_filled,
+              size: 55,
+              color: Colors.grey.shade400,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'No home visits recorded yet.',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Tap Add Home Visit to record the first screening.',
+              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -299,7 +391,7 @@ class _MotherDashboardScreenState extends State<MotherDashboardScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            Text(title),
+            Text(title, textAlign: TextAlign.center),
           ],
         ),
       ),

@@ -4,27 +4,38 @@ class Mother {
   final String lastName;
   final DateTime dob;
 
-  final int numberOfPregnancies;
-  final int numberOfLiveBirths;
+  // Model-related pregnancy history fields
+  final int gravidity; // number of pregnancies
+  final int parity; // number of live births
+
   final int numberOfMiscarriages;
-  final bool previousCSection;
+
   final bool previousPregnancyComplications;
+  final bool previousPreeclampsia;
+  final bool previousGestationalDiabetes;
+  final bool previousStillbirth;
+  final bool previousPretermBirth;
+  final bool previousCSection;
 
   Mother({
     required this.id,
     required this.firstName,
     required this.lastName,
     required this.dob,
-    required this.numberOfPregnancies,
-    required this.numberOfLiveBirths,
+    required this.gravidity,
+    required this.parity,
     required this.numberOfMiscarriages,
-    required this.previousCSection,
     required this.previousPregnancyComplications,
+    required this.previousPreeclampsia,
+    required this.previousGestationalDiabetes,
+    required this.previousStillbirth,
+    required this.previousPretermBirth,
+    required this.previousCSection,
   });
 
   String get fullName => '$firstName $lastName';
 
-  int get age {
+  int get maternalAge {
     final today = DateTime.now();
     int calculatedAge = today.year - dob.year;
 
@@ -42,11 +53,17 @@ class Mother {
       'firstName': firstName,
       'lastName': lastName,
       'dob': dob.toIso8601String(),
-      'numberOfPregnancies': numberOfPregnancies,
-      'numberOfLiveBirths': numberOfLiveBirths,
+
+      'gravidity': gravidity,
+      'parity': parity,
       'numberOfMiscarriages': numberOfMiscarriages,
-      'previousCSection': previousCSection,
+
       'previousPregnancyComplications': previousPregnancyComplications,
+      'previousPreeclampsia': previousPreeclampsia,
+      'previousGestationalDiabetes': previousGestationalDiabetes,
+      'previousStillbirth': previousStillbirth,
+      'previousPretermBirth': previousPretermBirth,
+      'previousCSection': previousCSection,
     };
   }
 
@@ -56,12 +73,19 @@ class Mother {
       firstName: data['firstName'],
       lastName: data['lastName'],
       dob: DateTime.parse(data['dob']),
-      numberOfPregnancies: data['numberOfPregnancies'] ?? 0,
-      numberOfLiveBirths: data['numberOfLiveBirths'] ?? 0,
+
+      gravidity: data['gravidity'] ?? data['numberOfPregnancies'] ?? 0,
+      parity: data['parity'] ?? data['numberOfLiveBirths'] ?? 0,
       numberOfMiscarriages: data['numberOfMiscarriages'] ?? 0,
-      previousCSection: data['previousCSection'] ?? false,
+
       previousPregnancyComplications:
       data['previousPregnancyComplications'] ?? false,
+      previousPreeclampsia: data['previousPreeclampsia'] ?? false,
+      previousGestationalDiabetes:
+      data['previousGestationalDiabetes'] ?? false,
+      previousStillbirth: data['previousStillbirth'] ?? false,
+      previousPretermBirth: data['previousPretermBirth'] ?? false,
+      previousCSection: data['previousCSection'] ?? false,
     );
   }
 }
