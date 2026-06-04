@@ -16,7 +16,6 @@ class MaternalRiskApp extends StatelessWidget {
   const MaternalRiskApp({super.key});
 
   @override
-
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Maternal Risk App',

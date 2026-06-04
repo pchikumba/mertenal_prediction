@@ -1,8 +1,52 @@
+enum Village {
+  siakobvu,
+  negande,
+  nyamhunga,
+  mahombekombe,
+  makuti,
+  msampaKaruma,
+  chalala,
+  other,
+}
+
+extension VillageDisplay on Village {
+  String get label {
+    switch (this) {
+      case Village.siakobvu:
+        return 'Siakobvu';
+      case Village.negande:
+        return 'Negande';
+      case Village.nyamhunga:
+        return 'Nyamhunga';
+      case Village.mahombekombe:
+        return 'Mahombekombe';
+      case Village.makuti:
+        return 'Makuti';
+      case Village.msampaKaruma:
+        return 'Msampa Karuma';
+      case Village.chalala:
+        return 'Chalala';
+      case Village.other:
+        return 'Other';
+    }
+  }
+}
+
+Village villageFromString(dynamic value) {
+  if (value == null) return Village.other;
+
+  return Village.values.firstWhere(
+        (village) => village.name == value.toString(),
+    orElse: () => Village.other,
+  );
+}
+
 class Mother {
   final String id;
   final String firstName;
   final String lastName;
   final DateTime dob;
+  final Village village;
 
   // Model-related pregnancy history fields
   final int gravidity; // number of pregnancies
@@ -22,6 +66,7 @@ class Mother {
     required this.firstName,
     required this.lastName,
     required this.dob,
+    required this.village,
     required this.gravidity,
     required this.parity,
     required this.numberOfMiscarriages,
@@ -53,6 +98,7 @@ class Mother {
       'firstName': firstName,
       'lastName': lastName,
       'dob': dob.toIso8601String(),
+      'village': village.name,
 
       'gravidity': gravidity,
       'parity': parity,
@@ -73,6 +119,7 @@ class Mother {
       firstName: data['firstName'],
       lastName: data['lastName'],
       dob: DateTime.parse(data['dob']),
+      village: villageFromString(data['village']),
 
       gravidity: data['gravidity'] ?? data['numberOfPregnancies'] ?? 0,
       parity: data['parity'] ?? data['numberOfLiveBirths'] ?? 0,
