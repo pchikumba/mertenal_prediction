@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../models/mother.dart';
 import '../models/home_visit.dart';
 import '../services/local_storage_service.dart';
+import '../services/maternal_health_ai_service.dart';
 
 class AddHomeVisitScreen extends StatefulWidget {
   final Mother mother;
@@ -15,6 +16,8 @@ class AddHomeVisitScreen extends StatefulWidget {
 }
 
 class _AddHomeVisitScreenState extends State<AddHomeVisitScreen> {
+  final _formKey = GlobalKey<FormState>();
+
   final systolicController = TextEditingController();
   final diastolicController = TextEditingController();
   final temperatureController = TextEditingController();
@@ -23,119 +26,223 @@ class _AddHomeVisitScreenState extends State<AddHomeVisitScreen> {
 
   bool headache = false;
   bool dizziness = false;
-  bool bleeding = false;
+  bool blurredVision = false;
   bool swelling = false;
+  bool bleeding = false;
   bool abdominalPain = false;
+  bool feverSymptoms = false;
+  bool convulsions = false;
+  bool vomiting = false;
+  bool reducedFetalMovement = false;
 
-  String result = '';
-  String recommendation = '';
-
-  String predictRiskLevel({
-    required int systolic,
-    required int diastolic,
-    required double temperature,
-    required double bloodSugar,
-  }) {
-    if (systolic >= 140 ||
-        diastolic >= 90 ||
-        temperature >= 38 ||
-        bloodSugar >= 7.8 ||
-        widget.mother.age < 18 ||
-        widget.mother.age > 35 ||
-        bleeding ||
-        swelling ||
-        abdominalPain ||
-        widget.mother.previousPregnancyComplications) {
-      return 'High Risk';
-    }
-
-    if (systolic >= 130 ||
-        diastolic >= 85 ||
-        temperature >= 37.5 ||
-        headache ||
-        dizziness) {
-      return 'Medium Risk';
-    }
-
-    return 'Low Risk';
-  }
-
-  String getRecommendation(String riskLevel) {
-    if (riskLevel == 'High Risk') {
-      return 'Refer the mother to a health facility urgently.';
-    } else if (riskLevel == 'Medium Risk') {
-      return 'Monitor closely and consider clinic referral.';
-    } else {
-      return 'Continue routine monitoring.';
-    }
-  }
+  bool isSaving = false;
 
   Future<void> saveVisit() async {
-    final systolic = int.tryParse(systolicController.text) ?? 0;
-    final diastolic = int.tryParse(diastolicController.text) ?? 0;
-    final temperature = double.tryParse(temperatureController.text) ?? 0;
-    final bloodSugar = double.tryParse(bloodSugarController.text) ?? 0;
-    final gestationalAge = int.tryParse(gestationalAgeController.text) ?? 0;
+    if (!_formKey.currentState!.validate()) return;
 
-    final riskLevel = predictRiskLevel(
-      systolic: systolic,
-      diastolic: diastolic,
-      temperature: temperature,
-      bloodSugar: bloodSugar,
-    );
+    setState(() => isSaving = true);
 
-    final advice = getRecommendation(riskLevel);
+    try {
+      final systolic = int.parse(systolicController.text.trim());
+      final diastolic = int.parse(diastolicController.text.trim());
+      final temperatureC = double.parse(temperatureController.text.trim());
+      final bloodSugarMmolL = double.parse(bloodSugarController.text.trim());
+      final gestationalAgeWeeks = int.parse(gestationalAgeController.text.trim());
 
-    final visit = HomeVisit(
-      id: const Uuid().v4(),
-      motherId: widget.mother.id,
-      visitDate: DateTime.now(),
-      systolicBp: systolic,
-      diastolicBp: diastolic,
-      temperature: temperature,
-      bloodSugar: bloodSugar,
-      gestationalAgeWeeks: gestationalAge,
-      headache: headache,
-      dizziness: dizziness,
-      bleeding: bleeding,
-      swelling: swelling,
-      abdominalPain: abdominalPain,
-      riskLevel: riskLevel,
-      recommendation: advice,
-    );
+      final prediction = MaternalHealthAiService().predict(
+        maternalAge: widget.mother.maternalAge,
+        gestationalAgeWeeks: gestationalAgeWeeks,
+        gravidity: widget.mother.gravidity,
+        parity: widget.mother.parity,
+        previousPregnancyComplications:
+        widget.mother.previousPregnancyComplications,
+        previousPreeclampsia: widget.mother.previousPreeclampsia,
+        previousGestationalDiabetes:
+        widget.mother.previousGestationalDiabetes,
+        previousStillbirth: widget.mother.previousStillbirth,
+        previousPretermBirth: widget.mother.previousPretermBirth,
+        previousCSection: widget.mother.previousCSection,
+        systolicBp: systolic.toDouble(),
+        diastolicBp: diastolic.toDouble(),
+        temperatureC: temperatureC,
+        bloodSugarMmolL: bloodSugarMmolL,
+        headache: headache,
+        dizziness: dizziness,
+        blurredVision: blurredVision,
+        swelling: swelling,
+        bleeding: bleeding,
+        abdominalPain: abdominalPain,
+        feverSymptoms: feverSymptoms,
+        convulsions: convulsions,
+        vomiting: vomiting,
+        reducedFetalMovement: reducedFetalMovement,
+      );
 
-    await LocalStorageService.saveHomeVisit(visit);
+      final visit = HomeVisit(
+        id: const Uuid().v4(),
+        motherId: widget.mother.id,
+        visitDate: DateTime.now(),
+        gestationalAgeWeeks: gestationalAgeWeeks,
+        systolicBp: systolic,
+        diastolicBp: diastolic,
+        temperatureC: temperatureC,
+        bloodSugarMmolL: bloodSugarMmolL,
+        headache: headache,
+        dizziness: dizziness,
+        blurredVision: blurredVision,
+        swelling: swelling,
+        bleeding: bleeding,
+        abdominalPain: abdominalPain,
+        feverSymptoms: feverSymptoms,
+        convulsions: convulsions,
+        vomiting: vomiting,
+        reducedFetalMovement: reducedFetalMovement,
+        riskLevel: prediction.riskLevel,
+        confidence: prediction.confidence,
+        recommendation: prediction.recommendation,
+        possibleCauses: prediction.possibleCauses,
+        possibleRisks: prediction.possibleRisks,
+        actionMessage: prediction.actionMessage,
+      );
 
-    setState(() {
-      result = riskLevel;
-      recommendation = advice;
-    });
+      await LocalStorageService.saveHomeVisit(visit);
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Home visit saved successfully')),
-    );
+      await showDialog<void>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: Text('Risk Prediction: ${_formatRiskLevel(prediction.riskLevel)}'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Confidence: ${(prediction.confidence * 100).toStringAsFixed(2)}%',
+                ),
 
-    Navigator.pop(context);
+                const SizedBox(height: 12),
+
+                const Text(
+                  'Possible reason:',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                ...prediction.possibleCauses.map(
+                      (cause) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('• $cause'),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                const Text(
+                  'Possible concern:',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                ...prediction.possibleRisks.map(
+                      (risk) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('• $risk'),
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                const Text(
+                  'Action:',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(prediction.actionMessage),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+
+      if (!mounted) return;
+
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save home visit: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => isSaving = false);
+      }
+    }
   }
 
-  Widget inputField(String label, TextEditingController controller) {
-    return TextField(
+  String? requiredNumberValidator(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'This field is required';
+    }
+
+    final number = double.tryParse(value.trim());
+    if (number == null) {
+      return 'Enter a valid number';
+    }
+
+    if (number < 0) {
+      return 'Value cannot be negative';
+    }
+
+    return null;
+  }
+
+  String? gestationalAgeValidator(String? value) {
+    final basicValidation = requiredNumberValidator(value);
+    if (basicValidation != null) return basicValidation;
+
+    final weeks = int.parse(value!.trim());
+    if (weeks < 1 || weeks > 45) {
+      return 'Enter gestational age between 1 and 45 weeks';
+    }
+
+    return null;
+  }
+
+  String _formatRiskLevel(String riskLevel) {
+    return riskLevel.replaceAll('_', ' ');
+  }
+
+  Widget inputField({
+    required String label,
+    required TextEditingController controller,
+    String? suffixText,
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
       controller: controller,
-      keyboardType: TextInputType.number,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      validator: validator ?? requiredNumberValidator,
       decoration: InputDecoration(
         labelText: label,
+        suffixText: suffixText,
         border: const OutlineInputBorder(),
       ),
     );
   }
 
-  Widget symptomSwitch(String label, bool value, Function(bool) onChanged) {
+  Widget symptomSwitch(String label, bool value, ValueChanged<bool> onChanged) {
     return SwitchListTile(
       title: Text(label),
       value: value,
       onChanged: onChanged,
+      contentPadding: EdgeInsets.zero,
     );
   }
 
@@ -157,63 +264,115 @@ class _AddHomeVisitScreenState extends State<AddHomeVisitScreen> {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Text(
-              widget.mother.fullName,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-
-            Text('Age: ${widget.mother.age} years'),
-
-            const SizedBox(height: 20),
-
-            inputField('Systolic Blood Pressure', systolicController),
-            const SizedBox(height: 12),
-
-            inputField('Diastolic Blood Pressure', diastolicController),
-            const SizedBox(height: 12),
-
-            inputField('Body Temperature', temperatureController),
-            const SizedBox(height: 12),
-
-            inputField('Blood Sugar Level', bloodSugarController),
-            const SizedBox(height: 12),
-
-            inputField('Gestational Age in Weeks', gestationalAgeController),
-            const SizedBox(height: 12),
-
-            symptomSwitch('Headache?', headache, (value) {
-              setState(() => headache = value);
-            }),
-
-            symptomSwitch('Dizziness?', dizziness, (value) {
-              setState(() => dizziness = value);
-            }),
-
-            symptomSwitch('Bleeding?', bleeding, (value) {
-              setState(() => bleeding = value);
-            }),
-
-            symptomSwitch('Swelling?', swelling, (value) {
-              setState(() => swelling = value);
-            }),
-
-            symptomSwitch('Abdominal Pain?', abdominalPain, (value) {
-              setState(() => abdominalPain = value);
-            }),
-
-            const SizedBox(height: 20),
-
-            ElevatedButton.icon(
-              icon: const Icon(Icons.save),
-              label: const Text('Save Visit & Predict Risk'),
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 50),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.mother.fullName,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
-              onPressed: saveVisit,
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                'Age: ${widget.mother.maternalAge} years | Gravidity: ${widget.mother.gravidity} | Parity: ${widget.mother.parity}',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+
+              inputField(
+                label: 'Gestational Age',
+                controller: gestationalAgeController,
+                suffixText: 'weeks',
+                validator: gestationalAgeValidator,
+              ),
+              const SizedBox(height: 12),
+
+              inputField(
+                label: 'Systolic Blood Pressure',
+                controller: systolicController,
+                suffixText: 'mmHg',
+              ),
+              const SizedBox(height: 12),
+
+              inputField(
+                label: 'Diastolic Blood Pressure',
+                controller: diastolicController,
+                suffixText: 'mmHg',
+              ),
+              const SizedBox(height: 12),
+
+              inputField(
+                label: 'Body Temperature',
+                controller: temperatureController,
+                suffixText: '°C',
+              ),
+              const SizedBox(height: 12),
+
+              inputField(
+                label: 'Blood Sugar Level',
+                controller: bloodSugarController,
+                suffixText: 'mmol/L',
+              ),
+              const SizedBox(height: 12),
+
+
+              const Text(
+                'Reported Symptoms',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+
+              symptomSwitch('Headache?', headache, (value) {
+                setState(() => headache = value);
+              }),
+              symptomSwitch('Dizziness?', dizziness, (value) {
+                setState(() => dizziness = value);
+              }),
+              symptomSwitch('Blurred Vision?', blurredVision, (value) {
+                setState(() => blurredVision = value);
+              }),
+              symptomSwitch('Swelling of Face/Hands?', swelling, (value) {
+                setState(() => swelling = value);
+              }),
+              symptomSwitch('Bleeding?', bleeding, (value) {
+                setState(() => bleeding = value);
+              }),
+              symptomSwitch('Abdominal Pain?', abdominalPain, (value) {
+                setState(() => abdominalPain = value);
+              }),
+              symptomSwitch('Fever Symptoms?', feverSymptoms, (value) {
+                setState(() => feverSymptoms = value);
+              }),
+              symptomSwitch('Convulsions?', convulsions, (value) {
+                setState(() => convulsions = value);
+              }),
+              symptomSwitch('Vomiting?', vomiting, (value) {
+                setState(() => vomiting = value);
+              }),
+              symptomSwitch('Reduced Fetal Movement?', reducedFetalMovement, (value) {
+                setState(() => reducedFetalMovement = value);
+              }),
+
+              const SizedBox(height: 20),
+
+              ElevatedButton.icon(
+                icon: isSaving
+                    ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+                    : const Icon(Icons.save),
+                label: Text(isSaving ? 'Saving...' : 'Save Visit & Predict Risk'),
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 50),
+                ),
+                onPressed: isSaving ? null : saveVisit,
+              ),
+            ],
+          ),
         ),
       ),
     );

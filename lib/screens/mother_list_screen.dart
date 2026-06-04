@@ -82,7 +82,7 @@ class _MotherListScreenState extends State<MotherListScreen> {
                   MaterialPageRoute(
                     builder: (_) => MotherDashboardScreen(mother: mother),
                   ),
-                );
+                ).then((_) => loadMothers());
               },
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -101,9 +101,7 @@ class _MotherListScreenState extends State<MotherListScreen> {
                         size: 32,
                       ),
                     ),
-
                     const SizedBox(width: 14),
-
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,14 +115,21 @@ class _MotherListScreenState extends State<MotherListScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Age: ${mother.age} years',
+                            'Age: ${mother.maternalAge} years',
                             style: TextStyle(
                               color: Colors.grey.shade700,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Pregnancies: ${mother.numberOfPregnancies} | Miscarriages: ${mother.numberOfMiscarriages}',
+                            'Gravidity: ${mother.gravidity} | Parity: ${mother.parity} | Miscarriages: ${mother.numberOfMiscarriages}',
+                            style: TextStyle(
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            "Previous complications: ${mother.previousPregnancyComplications ? 'Yes' : 'No'}",
                             style: TextStyle(
                               color: Colors.grey.shade700,
                             ),
@@ -132,7 +137,6 @@ class _MotherListScreenState extends State<MotherListScreen> {
                         ],
                       ),
                     ),
-
                     const Icon(
                       Icons.arrow_forward_ios,
                       size: 16,
